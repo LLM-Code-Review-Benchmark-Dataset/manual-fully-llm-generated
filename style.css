@@ -36,6 +36,7 @@ header h1 {
     display: flex;
     gap: 10px;
     margin-bottom: 20px;
+    align-items: center;
 }
 
 #cityInput {
@@ -67,6 +68,38 @@ header h1 {
 
 #searchBtn:active {
     transform: scale(0.98);
+}
+
+/* Temperature Unit Toggle */
+.unit-toggle {
+    display: flex;
+    gap: 5px;
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 50px;
+    padding: 5px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.unit-btn {
+    padding: 10px 20px;
+    background: transparent;
+    color: #666;
+    border: none;
+    border-radius: 50px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.unit-btn:hover {
+    background: rgba(102, 126, 234, 0.1);
+}
+
+.unit-btn.active {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
 .error-message {
@@ -107,6 +140,13 @@ header h1 {
 .location p {
     color: #666;
     font-size: 1rem;
+}
+
+.local-time {
+    color: #667eea;
+    font-weight: 600;
+    font-size: 1.1rem;
+    margin-top: 5px;
 }
 
 .main-temp {
@@ -175,6 +215,78 @@ header h1 {
     color: #333;
     font-size: 1.2rem;
     font-weight: bold;
+}
+
+/* Hourly Forecast Section */
+.hourly-section {
+    margin-top: 40px;
+    padding-top: 30px;
+    border-top: 2px solid #eee;
+}
+
+.hourly-section h3 {
+    color: #333;
+    margin-bottom: 20px;
+    font-size: 1.5rem;
+}
+
+.hourly-forecast {
+    display: flex;
+    gap: 15px;
+    overflow-x: auto;
+    padding: 10px 0;
+    scroll-behavior: smooth;
+}
+
+.hourly-forecast::-webkit-scrollbar {
+    height: 8px;
+}
+
+.hourly-forecast::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+}
+
+.hourly-forecast::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 10px;
+}
+
+.hourly-forecast::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
+
+.hourly-card {
+    min-width: 100px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 15px;
+    border-radius: 15px;
+    text-align: center;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    flex-shrink: 0;
+}
+
+.hourly-card .hour {
+    font-weight: bold;
+    margin-bottom: 8px;
+    font-size: 0.95rem;
+}
+
+.hourly-card .hourly-icon {
+    font-size: 2rem;
+    margin: 8px 0;
+}
+
+.hourly-card .hourly-temp {
+    font-size: 1.1rem;
+    font-weight: bold;
+}
+
+.hourly-card .hourly-desc {
+    font-size: 0.75rem;
+    opacity: 0.9;
+    margin-top: 5px;
 }
 
 /* Forecast Section */
@@ -299,8 +411,17 @@ header h1 {
     .search-container {
         flex-direction: column;
     }
+    
+    .unit-toggle {
+        width: 100%;
+        justify-content: center;
+    }
 
     .forecast-cards {
         grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .hourly-card {
+        min-width: 80px;
     }
 }
