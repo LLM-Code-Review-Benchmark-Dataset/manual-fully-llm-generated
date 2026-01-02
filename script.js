@@ -12,6 +12,7 @@ const loading = document.getElementById('loading');
 // Weather Data Elements
 const cityName = document.getElementById('cityName');
 const currentDate = document.getElementById('currentDate');
+const localTime = document.getElementById('localTime');
 const temperature = document.getElementById('temperature');
 const weatherIcon = document.getElementById('weatherIcon');
 const description = document.getElementById('description');
@@ -20,6 +21,16 @@ const humidity = document.getElementById('humidity');
 const windSpeed = document.getElementById('windSpeed');
 const pressure = document.getElementById('pressure');
 const forecastCards = document.getElementById('forecastCards');
+const hourlyForecast = document.getElementById('hourlyForecast');
+const celsiusBtn = document.getElementById('celsiusBtn');
+const fahrenheitBtn = document.getElementById('fahrenheitBtn');
+
+// Temperature Unit State
+let currentUnit = 'celsius';
+let weatherData = null;
+let currentCityName = '';
+let currentCountry = '';
+let currentTimezone = '';
 
 // Weather Code to Icon Mapping (WMO Weather codes)
 const weatherIcons = {
@@ -84,6 +95,24 @@ cityInput.addEventListener('keypress', (e) => {
     }
 });
 
+celsiusBtn.addEventListener('click', () => {
+    if (currentUnit !== 'celsius') {
+        currentUnit = 'celsius';
+        celsiusBtn.classList.add('active');
+        fahrenheitBtn.classList.remove('active');
+        updateTemperatureDisplay();
+    }
+});
+
+fahrenheitBtn.addEventListener('click', () => {
+    if (currentUnit !== 'fahrenheit') {
+        currentUnit = 'fahrenheit';
+        fahrenheitBtn.classList.add('active');
+        celsiusBtn.classList.remove('active');
+        updateTemperatureDisplay();
+    }
+});
+
 // Initialize with default city
 window.addEventListener('load', () => {
     getWeather('London');
@@ -123,22 +152,26 @@ async function getWeather(city) {
         }
 
         const location = geoData.results[0];
-        const { latitude, longitude, name, country } = location;
+        const { latitude, longitude, name, country, timezone } = location;
+        
+        currentCityName = name;
+        currentCountry = country;
+        currentTimezone = timezone;
 
-        // Step 2: Get weather data using coordinates
         const weatherResponse = await fetch(
-            `${WEATHER_API}?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,pressure_msl&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto`
+            `${WEATHER_API}?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,pressure_msl&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=${currentTimezone}`
         );
 
         if (!weatherResponse.ok) {
             throw new Error('Failed to fetch weather data');
         }
 
-        const weatherData = await weatherResponse.json();
+        weatherData = await weatherResponse.json();
 
-        // Display weather data
-        displayCurrentWeather(weatherData, name, country);
-        displayForecast(weatherData);
+        displayCurrentWeather();
+        displayHourlyForecast();
+        displayForecast();
+        updateLocalTime();
 
         hideLoading();
         weatherContent.classList.remove('hidden');
@@ -150,32 +183,38 @@ async function getWeather(city) {
 }
 
 // Display Current Weather
-function displayCurrentWeather(data, cityNameStr, countryCode) {
-    const current = data.current;
+function displayCurrentWeather() {
+    const current = weatherData.current;
     
-    cityName.textContent = `${cityNameStr}, ${countryCode}`;
+    cityName.textContent = `${currentCityName}, ${currentCountry}`;
     currentDate.textContent = formatDate(new Date());
-    temperature.textContent = Math.round(current.temperature_2m);
+    
+    const temp = convertTemperature(current.temperature_2m);
+    const feels = convertTemperature(current.apparent_temperature);
+    const unit = currentUnit === 'celsius' ? '°C' : '°F';
+    
+    temperature.textContent = Math.round(temp);
+    document.querySelector('.temp-unit').innerText = unit;
     weatherIcon.textContent = weatherIcons[current.weather_code] || '🌡️';
     description.textContent = weatherDescriptions[current.weather_code] || 'Unknown';
-    feelsLike.textContent = `${Math.round(current.apparent_temperature)}°C`;
+    feelsLike.textContent = `${Math.round(feels)}${unit}`;
     humidity.textContent = `${current.relative_humidity_2m}%`;
     windSpeed.textContent = `${current.wind_speed_10m} km/h`;
     pressure.textContent = `${Math.round(current.pressure_msl)} hPa`;
 }
 
 // Display 5-Day Forecast
-function displayForecast(data) {
+function displayForecast() {
     forecastCards.innerHTML = '';
 
-    const daily = data.daily;
+    const daily = weatherData.daily;
+    const unit = currentUnit === 'celsius' ? '°' : '°';
     
-    // Display next 5 days (skip today, show days 1-5)
     for (let i = 1; i <= 5 && i < daily.time.length; i++) {
         const date = new Date(daily.time[i]);
         const weatherCode = daily.weather_code[i];
-        const maxTemp = Math.round(daily.temperature_2m_max[i]);
-        const minTemp = Math.round(daily.temperature_2m_min[i]);
+        const maxTemp = Math.round(convertTemperature(daily.temperature_2m_max[i]));
+        const minTemp = Math.round(convertTemperature(daily.temperature_2m_min[i]));
         
         const card = document.createElement('div');
         card.className = 'forecast-card';
@@ -183,12 +222,72 @@ function displayForecast(data) {
         card.innerHTML = `
             <div class="day">${formatDay(date)}</div>
             <div class="forecast-icon">${weatherIcons[weatherCode] || '🌡️'}</div>
-            <div class="temp">${maxTemp}° / ${minTemp}°</div>
+            <div class="temp">${maxTemp}${unit} / ${minTemp}${unit}</div>
             <div class="desc">${weatherDescriptions[weatherCode] || 'Unknown'}</div>
         `;
         
         forecastCards.appendChild(card);
     }
+}
+
+function displayHourlyForecast() {
+    hourlyForecast.innerHTML = '';
+    
+    const hourly = weatherData.hourly;
+    const unit = currentUnit === 'celsius' ? '°C' : '°F';
+    
+    for (let i = 1; i < 24 && i < hourly.time.length; i++) {
+        const time = new Date(hourly.time[i]);
+        const weatherCode = hourly.weather_code[i];
+        const temp = Math.round(convertTemperature(hourly.temperature_2m[i]));
+        
+        const card = document.createElement('div');
+        card.className = 'hourly-card';
+        
+        card.innerHTML = `
+            <div class="hour">${formatHour(time)}</div>
+            <div class="hourly-icon">${weatherIcons[weatherCode] || '🌡️'}</div>
+            <div class="hourly-temp">${temp}${unit}</div>
+        `;
+        
+        hourlyForecast.appendChild(card);
+    }
+}
+
+// Temperature Conversion Functions
+function convertTemperature(celsius) {
+    if (currentUnit === 'fahrenheit') {
+        return celsius * 9/5 + 32;
+    }
+    return celsius;
+}
+
+function updateTemperatureDisplay() {
+    displayCurrentWeather();
+    displayHourlyForecast();
+    displayForecast();
+}
+
+// Update Local Time
+function updateLocalTime() {
+    const options = { 
+        timeZone: currentTimezone,
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+    };
+    
+    const updateTime = () => {
+        try {
+            const time = new Date().toLocaleTimeString('en-US', options);
+            localTime.textContent = `Local Time: ${time}`;
+        } catch (error) {
+            localTime.textContent = '';
+        }
+    };
+    
+    updateTime();
+    setInterval(updateTime, 1000);
 }
 
 // Utility Functions
@@ -214,6 +313,14 @@ function formatDay(date) {
     } else {
         return date.toLocaleDateString('en-US', { weekday: 'short' });
     }
+}
+
+function formatHour(date) {
+    const now = new Date();
+    if (date.getHours() == now.getHours() && date.getDate() === now.getDate()) {
+        return 'Now';
+    }
+    return date.toLocaleTimeString('en-US', { hour: 'numeric', hour12: true });
 }
 
 function showLoading() {

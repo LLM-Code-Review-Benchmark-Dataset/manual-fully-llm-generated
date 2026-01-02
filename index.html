@@ -16,6 +16,10 @@
         <div class="search-container">
             <input type="text" id="cityInput" placeholder="Enter city name..." />
             <button id="searchBtn">Search</button>
+            <div class="unit-toggle">
+                <button id="celsiusBtn" class="unit-btn active">°C</button>
+                <button id="fahrenheitBtn" class="unit-btn">°F</button>
+            </div>
         </div>
 
         <div id="errorMessage" class="error-message"></div>
@@ -26,6 +30,7 @@
                 <div class="location">
                     <h2 id="cityName"></h2>
                     <p id="currentDate"></p>
+                    <p id="localTime" class="local-time"></p>
                 </div>
                 <div class="main-temp">
                     <div class="temp-display">
@@ -55,6 +60,12 @@
                         <span id="pressure" class="detail-value"></span>
                     </div>
                 </div>
+            </div>
+
+            <!-- Hourly Forecast -->
+            <div class="hourly-section">
+                <h3>24-Hour Forecast</h3>
+                <div id="hourlyForecast" class="hourly-forecast"></div>
             </div>
 
             <!-- 5-Day Forecast -->
